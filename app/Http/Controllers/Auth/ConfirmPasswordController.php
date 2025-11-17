@@ -12,16 +12,16 @@ class ConfirmPasswordController extends Controller
     | Confirm Password Controller
     |--------------------------------------------------------------------------
     |
-    | This controller is responsible for handling password confirmations and
-    | uses a simple trait to include the behavior. You're free to explore
-    | this trait and override any functions that require customization.
+    | Controller ini menangani konfirmasi password sebelum user
+    | mengakses halaman sensitif (misalnya: ubah email, ubah password, 
+    | halaman admin, dll.).
     |
     */
 
     use ConfirmsPasswords;
 
     /**
-     * Where to redirect users when the intended url fails.
+     * Ke mana user diarahkan setelah selesai konfirmasi password.
      *
      * @var string
      */
@@ -29,11 +29,18 @@ class ConfirmPasswordController extends Controller
 
     /**
      * Create a new controller instance.
-     *
-     * @return void
      */
     public function __construct()
     {
+        // Hanya user yang sudah login yang boleh konfirmasi password
         $this->middleware('auth');
+    }
+
+    /**
+     * Menampilkan halaman confirm-password.
+     */
+    public function showConfirmForm()
+    {
+        return view('auth.passwords.confirm');
     }
 }

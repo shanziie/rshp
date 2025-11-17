@@ -1,73 +1,121 @@
-@extends('layouts.app')
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <title>Login - RSHP Universitas Airlangga</title>
+    <link rel="stylesheet" href="{{ asset('css_style/homepage.css') }}">
 
-@section('content')
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">{{ __('Login') }}</div>
+    <style>
+        body {
+            background: #f6f9ff;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
 
-                <div class="card-body">
-                    <form method="POST" action="{{ route('login') }}">
-                        @csrf
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            padding: 32px;
+            border-radius: 16px;
+            box-shadow: 0px 4px 15px rgba(0,0,0,0.15);
+        }
 
-                        <div class="row mb-3">
-                            <label for="email" class="col-md-4 col-form-label text-md-end">{{ __('Email Address') }}</label>
+        .login-card h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #003478;
+            font-weight: bold;
+        }
 
-                            <div class="col-md-6">
-                                <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" required autocomplete="email" autofocus>
+        .login-input {
+            width: 100%;
+            padding: 12px 14px;
+            margin-top: 8px;
+            border-radius: 10px;
+            border: 1px solid #ccc;
+        }
 
-                                @error('email')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            margin-top: 18px;
+            cursor: pointer;
+        }
 
-                        <div class="row mb-3">
-                            <label for="password" class="col-md-4 col-form-label text-md-end">{{ __('Password') }}</label>
+        .login-btn:hover {
+            background: #004d99;
+        }
 
-                            <div class="col-md-6">
-                                <input id="password" type="password" class="form-control @error('password') is-invalid @enderror" name="password" required autocomplete="current-password">
+        .link {
+            text-align: center;
+            margin-top: 12px;
+            font-size: 14px;
+        }
 
-                                @error('password')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
+        .link a {
+            color: #0066cc;
+            text-decoration: none;
+        }
 
-                        <div class="row mb-3">
-                            <div class="col-md-6 offset-md-4">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}>
+        .link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
 
-                                    <label class="form-check-label" for="remember">
-                                        {{ __('Remember Me') }}
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
+<body>
 
-                        <div class="row mb-0">
-                            <div class="col-md-8 offset-md-4">
-                                <button type="submit" class="btn btn-primary">
-                                    {{ __('Login') }}
-                                </button>
+<div class="login-card">
 
-                                @if (Route::has('password.request'))
-                                    <a class="btn btn-link" href="{{ route('password.request') }}">
-                                        {{ __('Forgot Your Password?') }}
-                                    </a>
-                                @endif
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
+    <h2>Login RSHP</h2>
+
+    <form method="POST" action="{{ route('login') }}">
+        @csrf
+
+        {{-- Email --}}
+        <label>Email</label>
+        <input type="email" name="email" class="login-input" required value="{{ old('email') }}">
+        @error('email') <p style="color:red; font-size:13px;">{{ $message }}</p> @enderror
+
+        {{-- Password --}}
+        <label style="margin-top: 12px;">Password</label>
+        <input type="password" name="password" class="login-input" required>
+        @error('password') <p style="color:red; font-size:13px;">{{ $message }}</p> @enderror
+
+        {{-- Remember --}}
+        <div style="margin-top: 10px;">
+            <input type="checkbox" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}>
+            <label for="remember">Ingat Saya</label>
         </div>
-    </div>
+
+        {{-- Submit --}}
+        <button class="login-btn" type="submit">Login</button>
+
+        {{-- Forgot --}}
+        @if (Route::has('password.request'))
+            <div class="link">
+                <a href="{{ route('password.request') }}">Lupa password?</a>
+            </div>
+        @endif
+
+        {{-- Register --}}
+        @if (Route::has('register'))
+            <div class="link">
+                Belum punya akun? <a href="{{ route('register') }}">Daftar</a>
+            </div>
+        @endif
+
+    </form>
 </div>
-@endsection
+
+</body>
+</html>

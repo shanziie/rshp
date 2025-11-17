@@ -19,6 +19,7 @@ class LoginController extends Controller
 
     public function __construct()
     {
+        // Middleware guest kecuali untuk logout
         $this->middleware('guest')->except('logout');
         $this->middleware('auth')->only('logout');
     }
@@ -30,67 +31,62 @@ class LoginController extends Controller
 
     public function login(Request $request)
     {
-        // Validasi input
+        // Validasi input email & password
         $validator = Validator::make($request->all(), [
             'email' => 'required|email',
             'password' => 'required|min:6',
         ]);
 
         if ($validator->fails()) {
-            return redirect()->back()
-                ->withErrors($validator)
-                ->withInput();
+            return back()->withErrors($validator)->withInput();
         }
 
-        // Cari user dengan relasi role aktif
+        // Ambil user beserta role aktif
         $user = User::with(['roleUser' => function($query) {
-            $query->where('status', 1);
+            $query->where('status', 1); // hanya role aktif
         }, 'roleUser.role'])
-        ->where('email', $request->input('email'))
+        ->where('email', $request->email)
         ->first();
 
         if (!$user) {
-            return redirect()->back()
-                ->withErrors(['email' => 'Email tidak ditemukan.'])
-                ->withInput();
+            return back()->withErrors(['email' => 'Email tidak ditemukan.'])->withInput();
         }
 
-        // Cek password
+        // Cek password (plaintext akan dibandingkan dengan hash di DB)
         if (!Hash::check($request->password, $user->password)) {
-            return redirect()->back()
-                ->withErrors(['password' => 'Password salah.'])
-                ->withInput();
+            return back()->withErrors(['password' => 'Password salah.'])->withInput();
         }
 
-        // Ambil role
-        $namaRole = Role::where('idrole', $user->roleUser[0]->idrole ?? null)->first();
+        // Pastikan user memiliki role aktif
+        if (!$user->roleUser || $user->roleUser->isEmpty()) {
+            return back()->withErrors(['email' => 'Akun tidak memiliki role aktif.'])->withInput();
+        }
+
+        // Ambil role aktif pertama
+        $activeRole = $user->roleUser->first();
+        $role = Role::find($activeRole->idrole);
 
         // Login user
         Auth::login($user);
 
-        // Simpan session user
-        $request->session()->put([
+        // Simpan session
+        session([
             'user_id' => $user->iduser,
             'user_name' => $user->nama,
             'user_email' => $user->email,
-            'user_role' => $user->roleUser[0]->idrole ?? 'user',
-            'user_status' => $user->roleUser[0]->status ?? 'active',
-            'user_role_name' => $namaRole->nama_role ?? 'User',
+            'user_role' => $activeRole->idrole,
+            'user_status' => $activeRole->status,
+            'user_role_name' => $role->nama_role ?? 'User',
         ]);
 
-        // Redirect berdasarkan role
-        switch ($namaRole->idrole ?? 0) {
-            case 1:
-                return redirect()->route('admin.dashboard')->with('success', 'Login berhasil!');
-            case 2:
-                return redirect()->route('dokter.dashboard')->with('success', 'Login berhasil!');
-            case 3:
-                return redirect()->route('perawat.dashboard')->with('success', 'Login berhasil!');
-            case 4:
-                return redirect()->route('resepsionis.dashboard')->with('success', 'Login berhasil!');
-            default:
-                return redirect()->route('pemilik.dashboard')->with('success', 'Login berhasil!');
-        }
+        // Redirect otomatis sesuai role
+        return match($role->idrole ?? 0) {
+            1 => redirect()->route('admin.dashboard-admin')->with('success', 'Login berhasil!'),      // Admin
+            2 => redirect()->route('dokter.dashboard')->with('success', 'Login berhasil!'),           // Dokter
+            3 => redirect()->route('perawat.dashboard')->with('success', 'Login berhasil!'),          // Perawat
+            4 => redirect()->route('resepsionis.dashboard')->with('success', 'Login berhasil!'),     // Resepsionis
+            default => redirect()->route('pemilik.dashboard')->with('success', 'Login berhasil!'),   // Pemilik (default)
+        };
     }
 
     public function logout(Request $request)
