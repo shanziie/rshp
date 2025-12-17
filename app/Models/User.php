@@ -5,47 +5,72 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Role;
+use App\Models\Pemilik; 
+use App\Models\RoleUser; // Disarankan di-import untuk kejelasan
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, SoftDeletes;
 
-    // 🧩 Nama tabel sesuai di database
     protected $table = 'user';
-
-    // 🧩 Primary key-nya bukan "id"
     protected $primaryKey = 'iduser';
+    // Hapus $keyType karena default sudah sesuai
 
-    // 🧩 Kolom yang bisa diisi
     protected $fillable = [
-        'nama',
-        'email',
-        'password',
+        'nama', 
+        'email', 
+        'password', 
+        'deleted_by', // Untuk auditing
+        'remember_token', // Jika Anda menggunakannya di update
     ];
 
-    // 🧩 Kolom yang disembunyikan
     protected $hidden = [
-        'password',
+        'password', 
         'remember_token',
     ];
 
-    // 🧩 Tipe data yang di-cast
-    protected function casts(): array
+    protected $casts = [
+        // Pastikan kolom deleted_at ada
+        'deleted_at' => 'datetime', 
+        'email_verified_at' => 'datetime',
+        'password' => 'hashed',
+    ];
+
+    // ==========================================
+    // RELASI & HELPER
+    // ==========================================
+
+    public function roles()
     {
-        return [
-            'password' => 'hashed',
-        ];
+        // Relasi Many-to-Many dengan filter status aktif
+        return $this->belongsToMany(Role::class, 'role_user', 'iduser', 'idrole')
+                    ->wherePivot('status', 1) // Filter hanya status aktif
+                    ->withPivot('status', 'idrole_user'); 
     }
 
-    // Relasi ke tabel pemilik
+    // Helper: Mengambil role pertama (Berguna untuk redirect/dashboard)
+    public function firstRole()
+    {
+        return $this->roles()->first();
+    }
+    
+    // Relasi Pemilik (One-to-One)
     public function pemilik()
     {
         return $this->hasOne(Pemilik::class, 'iduser', 'iduser');
     }
 
-    // Relasi ke role_user
-    public function roleUser()
+    // Helper: Cek apakah user memiliki role tertentu
+    public function hasRole($roleName)
     {
-        return $this->hasMany(RoleUser::class, 'iduser', 'iduser');
+        return $this->roles()->where('nama_role', $roleName)->exists();
+    }
+
+    // Relasi Auditing: Siapa yang menghapus user ini
+    public function deletedByUser()
+    {
+        return $this->belongsTo(User::class, 'deleted_by', 'iduser')->withTrashed();
     }
 }

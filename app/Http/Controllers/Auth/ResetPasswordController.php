@@ -8,8 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
-use App\Models\User;
-use App\Models\Role;
 
 class ResetPasswordController extends Controller
 {
@@ -18,8 +16,8 @@ class ResetPasswordController extends Controller
     | Password Reset Controller
     |--------------------------------------------------------------------------
     |
-    | This controller handles password reset requests and includes logic
-    | untuk login otomatis setelah reset, session, dan redirect berdasarkan role.
+    | This controller handles password reset requests dan login otomatis
+    | setelah reset, session, dan redirect berdasarkan role.
     |
     */
 
@@ -54,12 +52,10 @@ class ResetPasswordController extends Controller
             return back()->withErrors($validator)->withInput();
         }
 
-        // Ambil user
-        $user = User::with(['roleUser' => function($query) {
-            $query->where('status', 1);
-        }, 'roleUser.role'])
-        ->where('email', $request->email)
-        ->first();
+        // Ambil user + role
+        $user = \App\Models\User::with('roleUser.role')
+            ->where('email', $request->email)
+            ->first();
 
         if (!$user) {
             return back()->withErrors(['email' => 'Email tidak ditemukan.'])->withInput();
@@ -69,25 +65,25 @@ class ResetPasswordController extends Controller
         $user->password = Hash::make($request->password);
         $user->save();
 
-        // Login otomatis setelah reset
+        // Login otomatis
         Auth::login($user);
 
-        // Simpan session
-        $activeRole = $user->roleUser->first();
-        $role = Role::find($activeRole->idrole);
+        // Ambil role pertama
+        $roleUser = $user->roleUser->first();
+        $role = $roleUser ? $roleUser->role : null;
 
+        // Simpan session
         session([
-            'user_id' => $user->iduser,
-            'user_name' => $user->nama,
-            'user_email' => $user->email,
-            'user_role' => $activeRole->idrole,
-            'user_status' => $activeRole->status,
+            'user_id'        => $user->iduser,
+            'user_name'      => $user->nama,
+            'user_email'     => $user->email,
+            'user_role'      => $role->idrole ?? 0,
             'user_role_name' => $role->nama_role ?? 'User',
         ]);
 
         // Redirect berdasarkan role
         return match($role->idrole ?? 0) {
-            1 => redirect()->route('admin.dashboard-admin')->with('success', 'Password berhasil direset!'),
+            1 => redirect()->route('admin.dashboard')->with('success', 'Password berhasil direset!'),
             2 => redirect()->route('dokter.dashboard')->with('success', 'Password berhasil direset!'),
             3 => redirect()->route('perawat.dashboard')->with('success', 'Password berhasil direset!'),
             4 => redirect()->route('resepsionis.dashboard')->with('success', 'Password berhasil direset!'),

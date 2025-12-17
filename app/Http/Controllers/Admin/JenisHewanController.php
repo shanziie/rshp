@@ -1,79 +1,125 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Controller;
+use App\Models\JenisHewan; // Pastikan model sudah menggunakan SoftDeletes
 use Illuminate\Http\Request;
-use App\Models\JenisHewan;
 
 class JenisHewanController extends Controller
 {
-    public function __construct()
+    /**
+     * Menampilkan daftar Jenis Hewan dengan fitur Search & Filter (All/Trashed)
+     */
+    public function index(Request $request)
     {
-        $this->middleware('auth');
-        // jika ingin proteksi admin: $this->middleware('role:admin');
+        // 1. Ambil Parameter
+        $filter = $request->get('filter', 'all');
+        $search = $request->get('search');
+        
+        // 2. Query Dasar
+        $query = JenisHewan::query();
+
+        // --- Logika Tab (All / Trashed) ---
+        if ($filter == 'trashed') {
+            $query->onlyTrashed();
+        }
+
+        // --- Logika Search ---
+        if ($search) {
+            $query->where('nama_jenis_hewan', 'like', "%{$search}%");
+        }
+        
+        // 3. Ambil Data (menggunakan paginate)
+        $list = $query->orderBy('idjenis_hewan', 'desc')->paginate(10); 
+        
+        // 4. Return View
+        // Mengirim 'filter' dan 'search' ke view untuk mempertahankan status filter
+        return view('admin.jenis_hewan.index', compact('list', 'filter', 'search'));
     }
 
-    public function index()
-    {
-        $jenisHewan = DB::table('jenis_hewan')
-        ->select('idjenis_hewan', 'nama_jenis_hewan')
-        ->get();
-
-        return view('admin.jenis-hewan.index', compact('jenisHewan'));
-    }
-
-    public function create()
-    {
-        return view('jenis-hewan.create'); // resources/views/jenis-hewan/create.blade.php
-    }
-
+    /**
+     * Menyimpan data baru
+     */
     public function store(Request $request)
     {
-        // B: validasi
-        $this->validateJenisHewan($request);
-
-        // ambil input
-        $data = $request->only(['nama', 'keterangan']);
-
-        // C: format nama
-        $data['nama'] = $this->formatNamaJenisHewan($data['nama']);
-
-        // C: simpan
-        $jenis = $this->createJenisHewan($data);
-
-        return redirect()->route('admin.jenis-hewan.index')
-                         ->with('success', "Jenis hewan \"{$jenis->nama}\" berhasil ditambahkan.");
-    }
-
-    // B: VALIDATION
-    private function validateJenisHewan(Request $request)
-    {
         $request->validate([
-            'nama' => 'required|string|max:100|unique:jenis_hewan,nama',
-            'keterangan' => 'nullable|string|max:255',
-        ], [
-            'nama.required' => 'Nama jenis hewan wajib diisi.',
-            'nama.unique' => 'Nama jenis hewan sudah ada di database.',
-            'nama.max' => 'Panjang nama maksimal 100 karakter.',
+            'nama_jenis_hewan' => 'required|string|max:100|unique:jenis_hewan,nama_jenis_hewan' // Tambah unique
         ]);
+
+        JenisHewan::create([
+            'nama_jenis_hewan' => $request->nama_jenis_hewan
+        ]);
+
+        return redirect()->back()->with('success', 'Jenis hewan berhasil ditambahkan');
     }
 
-// C: HELPER
-private function createJenisHewan(array $data)
-{
-    try {
-        return JenisHewan::create([
-            'nama_jenis_hewan' => $this->formatNamaJenisHewan($data['nama']),
-            'keterangan' => $data['keterangan'] ?? null,
-        ]);
-    } catch (Exception $e) {
-        throw new Exception('Gagal menyimpan data jenis hewan: ' . $e->getMessage());
-    }
-}
+    /**
+     * Update data
+     */
+    public function update(Request $request, $id)
+    {
+        $jenis = JenisHewan::findOrFail($id);
 
-private function formatNamaJenisHewan(string $nama): string
-{
-    $nama = trim(preg_replace('/\s+/', ' ', $nama));
-    return ucwords(strtolower($nama));
-}
+        $request->validate([
+            // Tambah validasi unique, abaikan ID yang sedang diupdate
+            'nama_jenis_hewan' => 'required|string|max:100|unique:jenis_hewan,nama_jenis_hewan,' . $id . ',idjenis_hewan' 
+        ]);
+
+        $jenis->update([
+            'nama_jenis_hewan' => $request->nama_jenis_hewan
+        ]);
+
+        return redirect()->back()->with('success', 'Jenis hewan berhasil diperbarui');
+    }
+
+    /**
+     * Soft Delete (Menggantikan fungsi destroy lama)
+     */
+    public function destroy($id)
+    {
+        $jenis = JenisHewan::findOrFail($id);
+
+        // Optional: cegah hapus jika masih dipakai ras (Ini bagus, dipertahankan)
+        if ($jenis->rasHewan()->count() > 0) {
+             return redirect()->back()->with('error', 'Jenis hewan masih memiliki data ras. Tidak bisa dihapus sementara.');
+        }
+
+        $jenis->delete(); // <-- Sekarang ini adalah Soft Delete
+
+        return redirect()->route('admin.jenis_hewan.index')->with('success', 'Jenis hewan berhasil dihapus sementara');
+    }
+
+    /**
+     * Restore Data dari Soft Delete
+     */
+    public function restore($id)
+    {
+        $item = JenisHewan::onlyTrashed()->findOrFail($id);
+        
+        $item->restore();
+
+        return redirect()->route('admin.jenis_hewan.index')
+                         ->with('success', 'Jenis Hewan berhasil dikembalikan');
+    }
+
+    /**
+     * Hapus Permanen (Force Delete)
+     */
+    public function forceDelete($id)
+    {
+        $item = JenisHewan::onlyTrashed()->findOrFail($id);
+        
+        // Perhatian: Jika Anda menghapus JenisHewan permanen, 
+        // pastikan RasHewan yang berelasi ditangani (misalnya dihapus juga atau diset NULL FK-nya).
+        // Jika Anda TIDAK menghapus RasHewan terkait, maka RasHewan tersebut akan mengalami "Orphaned Record".
+        
+        // Contoh: Hapus permanen RasHewan yang terkait juga (Jika RasHewan juga menggunakan SoftDeletes, gunakan forceDelete())
+        // $item->rasHewan()->forceDelete();
+
+        $item->forceDelete(); 
+
+        return redirect()->route('admin.jenis_hewan.index', ['filter' => 'trashed'])
+                         ->with('success', 'Jenis Hewan berhasil dihapus permanen');
+    }
 }

@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RSHP Universitas Airlangga</title>
     <link rel="stylesheet" href="{{ asset('css_style/homepage.css') }}">
 </head>
@@ -8,12 +10,12 @@
 
 <!-- Header -->
 <div class="header">
-    <img alt="Logo Universitas Airlangga" src="{{ asset('asset/unair.png') }}">
+    <img alt="Logo Universitas Airlangga" src="https://arsip.unair.ac.id/wp-content/uploads/2022/05/Logo-Branding-UNAIR-Biru-1-Copy-e1717994429190.png">
     <div class="header-title">
         <h1>RUMAH SAKIT HEWAN PENDIDIKAN</h1>
         <h2>Universitas Airlangga</h2>
     </div>
-    <img alt="Logo RSHP Unair" src="https://rshp.unair.ac.id/wp-content/uploads/2024/06/UNIVERSITAS-AIRLANGGA-scaled.webp">
+    <img alt="Logo RSHP Unair" src="{{ asset('img/img_logo_rshp.png') }}">
 </div>
 
 <!-- Navbar -->
@@ -30,18 +32,19 @@
 
         {{-- Autentikasi Laravel --}}
         @auth
-            <li>Halo, {{ Auth::user()->name }}</li>
-
+            <li class="nav-user">Halo, {{ Auth::user()->nama }}</li>
             <li>
                 <form action="{{ route('logout') }}" method="POST" style="display:inline;">
                     @csrf
-                    <button class="btn-logout" style="background:none;border:none;cursor:pointer;">Logout</button>
+                    <button class="btn-logout">Logout</button>
                 </form>
             </li>
         @endauth
 
         @guest
-            <li><a href="{{ route('login') }}" class="btn-login">Login</a></li>
+            <li>
+                <a href="{{ route('login') }}" class="btn-login">Login</a>
+            </li>
         @endguest
     </ul>
 </nav>
@@ -56,10 +59,12 @@
         </p>
 
         @auth
+            @php $role = Auth::user()->firstRole(); @endphp
             <p>
-                <b>Halo, {{ Auth::user()->name }}!
-                    @if(Auth::user()->role)
-                        Anda login sebagai <u>{{ Auth::user()->role }}</u>.
+                <b>
+                    Halo, {{ Auth::user()->nama }}!
+                    @if($role)
+                        Anda login sebagai <u>{{ $role }}</u>.
                     @endif
                     Selamat datang kembali di RSHP 🐾
                 </b>
@@ -69,7 +74,7 @@
         @endauth
 
         <div class="buttons">
-            <a href="{{ url('/pendaftaran') }}">
+            <a href="{{ Auth::check() ? url('/pendaftaran') : route('login') }}">
                 <button class="btn-yellow">PENDAFTARAN ONLINE</button>
             </a>
 

@@ -2,25 +2,27 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes; // Import SoftDeletes
 
 class Role extends Model
 {
-    use HasFactory;
+    use SoftDeletes; // Gunakan Trait ini
 
-    // 🧩 Nama tabel di database kamu
     protected $table = 'role';
-
-    // 🧩 Primary key
     protected $primaryKey = 'idrole';
 
     protected $fillable = [
         'nama_role',
+        'deleted_by' // Jika ada kolom ini di DB
     ];
 
-    public function roleUser()
+    protected $dates = ['deleted_at'];
+
+    // Relasi ke User
+    public function users()
     {
-        return $this->hasMany(RoleUser::class, 'idrole', 'idrole');
+        return $this->belongsToMany(User::class, 'role_user', 'idrole', 'iduser')
+                    ->withPivot('status', 'idrole_user');
     }
 }

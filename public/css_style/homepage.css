@@ -247,3 +247,85 @@ footer {
   font-size: 14px;
 }
 footer p { margin: 5px 0; }
+
+/* ================= NAVBAR LOGIN/REGISTER ================= */
+nav ul li .btn-login,
+nav ul li .btn-register,
+nav ul li .btn-logout {
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    margin: 6px 0;
+    text-decoration: none;
+    display: inline-block;
+    text-align: center;
+}
+
+/* Login Button Navbar */
+nav ul li .btn-login {
+    background-color: #33ccff;
+    color: white;
+}
+nav ul li .btn-login:hover {
+    background-color: #1a9ccc;
+}
+
+/* Register Button Navbar */
+nav ul li .btn-register {
+    background-color: #FFB733;
+    color: #1a3480;
+}
+nav ul li .btn-register:hover {
+    background-color: #e6a300;
+}
+
+/* Logout Button Navbar */
+nav ul li .btn-logout {
+    background-color: #FFB733;
+    color: #1a3480;
+}
+nav ul li .btn-logout:hover {
+    background-color: #e6a300;
+}
+
+/* ================= HERO AUTH BUTTONS ================= */
+.hero-auth-buttons {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+}
+
+.hero-btn {
+    padding: 16px 36px;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 30px;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    text-align: center;
+}
+
+/* Hero Login Button */
+.hero-login {
+    background: linear-gradient(135deg, #33ccff, #1a9ccc);
+    color: #fff;
+}
+.hero-login:hover {
+    background: linear-gradient(135deg, #1a9ccc, #0077a3);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+}
+
+/* Hero Register Button */
+.hero-register {
+    background: linear-gradient(135deg, #FFB733, #e6a300);
+    color: #1a3480;
+}
+.hero-register:hover {
+    background: linear-gradient(135deg, #e6a300, #cc8500);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+}

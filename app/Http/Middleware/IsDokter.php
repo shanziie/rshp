@@ -1,18 +1,17 @@
 <?php
-
 namespace App\Http\Middleware;
-
 use Closure;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class IsDokter
 {
-    public function handle($request, Closure $next)
+    public function handle(Request $request, Closure $next)
     {
-        if (Auth::check() && Auth::user()->role === 'dokter') {
+        // Cek apakah user punya role 'Dokter' (menggunakan helper hasRole di Model User)
+        if (Auth::check() && Auth::user()->hasRole('Dokter')) {
             return $next($request);
         }
-
-        return redirect('/home')->with('error', 'Akses hanya untuk Dokter.');
+        abort(403, 'Akses Ditolak. Anda bukan Dokter.');
     }
 }

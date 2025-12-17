@@ -9,23 +9,8 @@ use App\Models\Role;
 
 class VerificationController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Email Verification Controller
-    |--------------------------------------------------------------------------
-    |
-    | This controller handles email verification for users and includes
-    | login/session handling serta redirect berdasarkan role.
-    |
-    */
-
     use VerifiesEmails;
 
-    /**
-     * Default redirect after verification
-     *
-     * @var string
-     */
     protected $redirectTo = '/home';
 
     public function __construct()
@@ -35,27 +20,24 @@ class VerificationController extends Controller
         $this->middleware('throttle:6,1')->only('verify', 'resend');
     }
 
-    /**
-     * Setelah email diverifikasi, lakukan login dan redirect sesuai role
-     */
+    // Setelah email diverifikasi
     protected function verified($user)
     {
-        // Login user (jika belum login)
+        // Login user jika belum login
         if (!Auth::check()) {
             Auth::login($user);
         }
 
-        // Ambil role aktif user
-        $activeRole = $user->roleUser->where('status', 1)->first();
-        $role = $activeRole ? Role::find($activeRole->idrole) : null;
+        // Ambil role pertama user
+        $roleUser = $user->roleUser->first();
+        $role = $roleUser ? $roleUser->role : null;
 
         // Simpan session
         session([
-            'user_id' => $user->iduser,
-            'user_name' => $user->nama,
-            'user_email' => $user->email,
-            'user_role' => $activeRole->idrole ?? 0,
-            'user_status' => $activeRole->status ?? 0,
+            'user_id'        => $user->iduser,
+            'user_name'      => $user->nama,
+            'user_email'     => $user->email,
+            'user_role'      => $role->idrole ?? 0,
             'user_role_name' => $role->nama_role ?? 'User',
         ]);
 
